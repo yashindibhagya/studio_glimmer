@@ -263,7 +263,7 @@ export async function deleteGalleryItem(id: string): Promise<ActionResult> {
 
 const reviewSchema = z.object({
   id: z.string().optional(),
-  name: z.string().trim().min(1, "Customer name is required").max(60),
+  name: z.string().trim().max(60).default(""),
   text: z.string().trim().min(3, "Review text is required").max(600),
   rating: z.coerce.number().int().min(1).max(5),
   product: z.string().trim().max(120).optional(),

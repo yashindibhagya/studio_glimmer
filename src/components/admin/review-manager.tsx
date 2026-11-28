@@ -45,7 +45,7 @@ function ReviewEditor({ review, onDone }: { review?: Review; onDone?: () => void
     <Card className={`space-y-4 ${review?.sample ? "!border-amber-300 dark:!border-amber-800" : ""}`}>
       {review?.sample && <p className="text-xs text-amber-800 dark:text-amber-300">Sample review — replace with a real one or delete it.</p>}
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block"><span className="field-label">Customer name</span>
+        <label className="block"><span className="field-label">Customer name (optional)</span>
           <input className="field" value={f.name} onChange={(e) => set("name", e.target.value)} maxLength={60} />
         </label>
         <label className="block"><span className="field-label">Product (optional)</span>

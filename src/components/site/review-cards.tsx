@@ -14,8 +14,8 @@ export function ReviewCards({ reviews }: { reviews: Review[] }) {
           </div>
           <blockquote className="font-display text-bronze mt-5 flex-1 text-xl leading-snug italic">{r.text}</blockquote>
           <figcaption className="mt-6">
-            <p className="eyebrow text-bronze">{r.name}</p>
-            {r.product && <p className="text-muted mt-1 text-xs">on {r.product}</p>}
+            {r.name && <p className="eyebrow text-bronze">{r.name}</p>}
+            {r.product && <p className={`text-muted text-xs ${r.name ? "mt-1" : ""}`}>on {r.product}</p>}
           </figcaption>
         </figure>
       ))}
