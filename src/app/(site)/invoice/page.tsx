@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getProducts, getSettings } from "@/lib/data";
 import { decodeOrder, formatLKR } from "@/lib/format";
+import { priceFor } from "@/lib/pricing";
 import { ProductVisual } from "@/components/site/product-visual";
 import { SparkleRule } from "@/components/site/ornaments";
 import { PrintButton } from "@/components/site/print-button";
@@ -25,7 +26,7 @@ async function Invoice({ searchParams }: Pick<PageProps<"/invoice">, "searchPara
   const byId = new Map(products.map((p) => [p.id, p]));
   const lines = (order?.lines ?? []).flatMap((l) => {
     const product = byId.get(l.id);
-    return product ? [{ ...l, product }] : [];
+    return product ? [{ ...l, product, price: priceFor(product, l.options) }] : [];
   });
 
   if (!order || lines.length === 0) {
@@ -38,7 +39,7 @@ async function Invoice({ searchParams }: Pick<PageProps<"/invoice">, "searchPara
     );
   }
 
-  const total = lines.reduce((s, l) => s + l.product.price * l.qty, 0);
+  const total = lines.reduce((s, l) => s + l.price * l.qty, 0);
   const pieces = lines.reduce((s, l) => s + l.qty, 0);
   const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Colombo" }).format(order.at);
 
@@ -81,9 +82,9 @@ async function Invoice({ searchParams }: Pick<PageProps<"/invoice">, "searchPara
                 </div>
                 <div className="mt-auto flex items-end justify-between gap-4 pt-3 text-sm">
                   <p className="text-muted">
-                    Qty <span className="text-bronze font-medium">{l.qty}</span> × {formatLKR(l.product.price)}
+                    Qty <span className="text-bronze font-medium">{l.qty}</span> × {formatLKR(l.price)}
                   </p>
-                  <p className="text-bronze font-medium">{formatLKR(l.product.price * l.qty)}</p>
+                  <p className="text-bronze font-medium">{formatLKR(l.price * l.qty)}</p>
                 </div>
               </div>
             </li>

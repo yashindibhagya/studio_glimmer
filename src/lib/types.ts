@@ -1,6 +1,8 @@
 export type ProductOption = {
   name: string; // e.g. "Colour"
   values: string[]; // e.g. ["Rose gold", "Silver"]
+  /** Price in LKR for each choice, keyed by the choice. Only one option per product sets the price. */
+  prices?: Record<string, number>;
 };
 
 export type Product = {

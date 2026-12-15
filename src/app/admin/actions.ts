@@ -13,7 +13,7 @@ import { store, usingCloudinary } from "@/lib/store";
 import { isOwnVideoUrl, signVideoUpload } from "@/lib/store/cloudinary";
 import { MAX_VIDEOS } from "@/lib/video";
 import { ORDER_STATUSES, PAYMENT_METHODS, orderTotals } from "@/lib/orders";
-import type { Category, CustomRequest, Faq, GalleryItem, Order, Product, Review, SiteSettings } from "@/lib/types";
+import type { Category, CustomRequest, Faq, GalleryItem, Order, Product, ProductOption, Review, SiteSettings } from "@/lib/types";
 
 export type ActionResult = { ok: boolean; error?: string; id?: string };
 
@@ -95,8 +95,19 @@ const productSchema = z.object({
     .max(MAX_VIDEOS, `Up to ${MAX_VIDEOS} videos per product`)
     .default([]),
   options: z
-    .array(z.object({ name: z.string().trim().min(1).max(40), values: z.array(z.string().trim().min(1).max(60)).min(1).max(30) }))
-    .max(5),
+    .array(
+      z
+        .object({
+          name: z.string().trim().min(1).max(40),
+          values: z.array(z.string().trim().min(1).max(60)).min(1).max(30),
+          prices: z.record(z.string(), z.coerce.number().int("Prices must be whole numbers").min(0).max(10_000_000)).optional(),
+        })
+        .refine((o) => !o.prices || o.values.every((v) => typeof o.prices![v] === "number"), {
+          message: "Add a price for every choice of an option that changes the price",
+        }),
+    )
+    .max(5)
+    .refine((opts) => opts.filter((o) => o.prices).length <= 1, "Only one option can change the price"),
   personalizable: z.boolean(),
   personalizationLabel: z.string().trim().max(60).optional(),
   featured: z.boolean(),
@@ -118,9 +129,19 @@ export async function saveProduct(input: ProductInput): Promise<ActionResult> {
     const taken = new Set(all.filter((p) => p.id !== data.id).map((p) => p.slug));
     for (let i = 2; taken.has(slug); i++) slug = `${slugify(data.slug || data.name)}-${i}`;
 
+    // When an option sets the price, keep only prices for its current choices and
+    // store the lowest one as the base price, so cards and sorting show "From" that.
+    const options: ProductOption[] = data.options.map((o) =>
+      o.prices ? { ...o, prices: Object.fromEntries(o.values.map((v) => [v, o.prices![v]])) } : { name: o.name, values: o.values },
+    );
+    const priced = options.find((o) => o.prices);
+    const price = priced?.prices ? Math.min(...Object.values(priced.prices)) : data.price;
+
     const product: Product = {
       ...existing,
       ...data,
+      options,
+      price,
       id: existing?.id ?? randomUUID(),
       slug,
       compareAtPrice: data.compareAtPrice || null,

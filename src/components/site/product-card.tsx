@@ -4,12 +4,13 @@ import Link from "next/link";
 import { Heart } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { formatLKR } from "@/lib/format";
+import { hasPriceRange } from "@/lib/pricing";
 import { useBag } from "./bag-context";
 import { ProductVisual } from "./product-visual";
 
 export type CardProduct = Pick<
   Product,
-  "id" | "slug" | "name" | "price" | "compareAtPrice" | "images" | "isNew" | "inStock" | "personalizable"
+  "id" | "slug" | "name" | "price" | "compareAtPrice" | "images" | "isNew" | "inStock" | "personalizable" | "options"
 > & { categoryName?: string };
 
 export function ProductCard({ product, priority = false }: { product: CardProduct; priority?: boolean }) {
@@ -46,7 +47,7 @@ export function ProductCard({ product, priority = false }: { product: CardProduc
             {product.name}
           </h3>
           <p className="mt-1.5 text-sm">
-            <span className="text-rose-deep">{formatLKR(product.price)}</span>
+            <span className="text-rose-deep">{hasPriceRange(product) && "From "}{formatLKR(product.price)}</span>
             {onSale && <span className="text-muted ml-2 line-through">{formatLKR(product.compareAtPrice!)}</span>}
           </p>
         </div>

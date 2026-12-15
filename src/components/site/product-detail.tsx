@@ -5,6 +5,7 @@ import { Check, Heart, Minus, Play, Plus, ShoppingBag, Sparkles, Truck, Hand } f
 import { videoPoster } from "@/lib/video";
 import type { Product } from "@/lib/types";
 import { formatLKR } from "@/lib/format";
+import { priceFor } from "@/lib/pricing";
 import { OrderButtons } from "./order-buttons";
 import { useBag } from "./bag-context";
 import { ProductVisual } from "./product-visual";
@@ -37,13 +38,14 @@ export function ProductDetail({
   ];
   const current = media[active] ?? media[0];
   const wished = ready && wishlist.includes(product.id);
-  const onSale = product.compareAtPrice && product.compareAtPrice > product.price;
+  const price = priceFor(product, choices);
+  const onSale = product.compareAtPrice && product.compareAtPrice > price;
 
   const line = {
     productId: product.id,
     slug: product.slug,
     name: product.name,
-    price: product.price,
+    price,
     image: product.images[0],
     options: choices,
     personalization: personalization.trim() || undefined,
@@ -115,7 +117,7 @@ export function ProductDetail({
         {categoryName && <p className="eyebrow">{categoryName}</p>}
         <h1 className="font-display text-bronze mt-3 text-4xl leading-tight sm:text-5xl">{product.name}</h1>
         <p className="mt-4 text-xl">
-          <span className="text-rose-deep">{formatLKR(product.price)}</span>
+          <span className="text-rose-deep" aria-live="polite">{formatLKR(price)}</span>
           {onSale && <span className="text-muted ml-3 text-base line-through">{formatLKR(product.compareAtPrice!)}</span>}
         </p>
         {!product.inStock && (
