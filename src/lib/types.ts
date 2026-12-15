@@ -86,9 +86,13 @@ export type OrderItem = {
   qty: number;
   /** What the customer pays for one, in LKR. */
   price: number;
-  /** What one costs you to make (stones, blank item…), in LKR. */
+  /** What one costs you to make, in LKR: stone + canvas board + glue. */
   cost: number;
+  /** The materials for one piece. Missing on orders saved before the breakdown existed. */
+  materials?: OrderMaterials;
 };
+
+export type OrderMaterials = { stone: number; canvas: number; glue: number };
 
 export type OrderPayment = {
   id: string;

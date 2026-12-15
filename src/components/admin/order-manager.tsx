@@ -302,11 +302,17 @@ function PaymentQuickForm({ orderId, balance, today, onDone }: { orderId: string
 
 // ---------------------------------------------------------------- add / edit, with the calculator
 
-type ItemDraft = { key: string; name: string; qty: string; price: string; cost: string };
+type ItemDraft = { key: string; name: string; qty: string; price: string; stone: string; canvas: string; glue: string };
+
+const MATERIALS = [
+  { key: "stone", label: "Stone" },
+  { key: "canvas", label: "Canvas board" },
+  { key: "glue", label: "Glue" },
+] as const;
 type PaymentDraft = { key: string; id?: string; amount: string; date: string; method: Method };
 
 const newKey = () => Math.random().toString(36).slice(2);
-const blankItem = (): ItemDraft => ({ key: newKey(), name: "", qty: "1", price: "", cost: "" });
+const blankItem = (): ItemDraft => ({ key: newKey(), name: "", qty: "1", price: "", stone: "", canvas: "", glue: "" });
 const amountText = (n: number) => (n ? String(n) : "");
 
 function OrderEditor({ order, products, today, onDone }: { order?: Order; products: ProductHint[]; today: string; onDone: () => void }) {
@@ -317,7 +323,18 @@ function OrderEditor({ order, products, today, onDone }: { order?: Order; produc
   const [date, setDate] = useState(order?.date ?? today);
   const [status, setStatus] = useState<OrderStatus>(order?.status ?? "pending");
   const [items, setItems] = useState<ItemDraft[]>(
-    () => order?.items.map((i) => ({ key: newKey(), name: i.name, qty: String(i.qty), price: amountText(i.price), cost: amountText(i.cost) })) ?? [blankItem()],
+    () =>
+      order?.items.map((i) => ({
+        key: newKey(),
+        name: i.name,
+        qty: String(i.qty),
+        price: amountText(i.price),
+        // Orders saved before the breakdown only have one cost figure: it is shown under Stone so nothing is lost.
+        // ("beads" is what the stone amount was first saved as.)
+        stone: amountText(i.materials ? (i.materials.stone ?? (i.materials as { beads?: number }).beads ?? 0) : i.cost),
+        canvas: amountText(i.materials?.canvas ?? 0),
+        glue: amountText(i.materials?.glue ?? 0),
+      })) ?? [blankItem()],
   );
   const [deliveryCharge, setDeliveryCharge] = useState(amountText(order?.deliveryCharge ?? 0));
   const [deliveryCost, setDeliveryCost] = useState(amountText(order?.deliveryCost ?? 0));
@@ -330,7 +347,10 @@ function OrderEditor({ order, products, today, onDone }: { order?: Order; produc
   const [notes, setNotes] = useState(order?.notes ?? "");
 
   const draft = {
-    items: items.map((i) => ({ name: i.name, qty: Math.max(1, num(i.qty)), price: num(i.price), cost: num(i.cost) })),
+    items: items.map((i) => {
+      const stone = num(i.stone), canvas = num(i.canvas), glue = num(i.glue);
+      return { name: i.name, qty: Math.max(1, num(i.qty)), price: num(i.price), stone, canvas, glue, cost: stone + canvas + glue };
+    }),
     deliveryCharge: num(deliveryCharge),
     deliveryCost: num(deliveryCost),
     otherCosts: num(otherCosts),
@@ -401,40 +421,53 @@ function OrderEditor({ order, products, today, onDone }: { order?: Order; produc
             <datalist id="order-products">{products.map((p) => <option key={p.name} value={p.name} />)}</datalist>
             <div className="mt-3 space-y-3">
               {items.map((i) => (
-                <div key={i.key} className="border-line grid grid-cols-[4.5rem_1fr_1fr_auto] items-end gap-2 rounded-2xl border p-3 sm:grid-cols-[1fr_4.5rem_7.5rem_7.5rem_auto] sm:items-end sm:border-0 sm:p-0">
-                  <label className="col-span-4 block sm:col-span-1">
-                    <span className="field-label">Item</span>
-                    <input
-                      className="field"
-                      list="order-products"
-                      value={i.name}
-                      maxLength={160}
-                      placeholder="Product or custom piece"
-                      onChange={(e) => {
-                        const match = products.find((p) => p.name === e.target.value);
-                        setItem(i.key, { name: e.target.value, ...(match && !i.price ? { price: String(match.price) } : {}) });
-                      }}
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="field-label">Qty</span>
-                    <input className="field" type="number" inputMode="numeric" min={1} value={i.qty} onChange={(e) => setItem(i.key, { qty: e.target.value })} />
-                  </label>
-                  <label className="block">
-                    <span className="field-label">Price each</span>
-                    <input className="field" type="number" inputMode="numeric" min={0} placeholder="0" value={i.price} onChange={(e) => setItem(i.key, { price: e.target.value })} />
-                  </label>
-                  <label className="block">
-                    <span className="field-label">Cost each</span>
-                    <input className="field" type="number" inputMode="numeric" min={0} placeholder="0" value={i.cost} onChange={(e) => setItem(i.key, { cost: e.target.value })} />
-                  </label>
-                  <button type="button" disabled={items.length === 1} onClick={() => setItems((list) => list.filter((x) => x.key !== i.key))} className="text-muted self-end p-3 hover:text-red-700 disabled:opacity-20" aria-label="Remove item">
-                    <Trash2 className="size-4" />
-                  </button>
+                <div key={i.key} className="border-line space-y-3 rounded-2xl border p-3">
+                  <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 sm:grid-cols-[1fr_4.5rem_7.5rem_auto]">
+                    <label className="col-span-3 block sm:col-span-1">
+                      <span className="field-label">Item</span>
+                      <input
+                        className="field"
+                        list="order-products"
+                        value={i.name}
+                        maxLength={160}
+                        placeholder="Product or custom piece"
+                        onChange={(e) => {
+                          const match = products.find((p) => p.name === e.target.value);
+                          setItem(i.key, { name: e.target.value, ...(match && !i.price ? { price: String(match.price) } : {}) });
+                        }}
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="field-label">Qty</span>
+                      <input className="field" type="number" inputMode="numeric" min={1} value={i.qty} onChange={(e) => setItem(i.key, { qty: e.target.value })} />
+                    </label>
+                    <label className="block">
+                      <span className="field-label">Price each</span>
+                      <input className="field" type="number" inputMode="numeric" min={0} placeholder="0" value={i.price} onChange={(e) => setItem(i.key, { price: e.target.value })} />
+                    </label>
+                    <button type="button" disabled={items.length === 1} onClick={() => setItems((list) => list.filter((x) => x.key !== i.key))} className="text-muted p-3 hover:text-red-700 disabled:opacity-20" aria-label="Remove item">
+                      <Trash2 className="size-4" />
+                    </button>
+                  </div>
+                  <div className="bg-blush/40 rounded-2xl p-3">
+                  <p className="text-bronze text-sm font-medium">Cost each</p>
+                  <p className="text-muted text-xs">What the materials for one piece cost you.</p>
+                  <div className="mt-3 grid grid-cols-3 items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_9rem]">
+                    {MATERIALS.map((m) => (
+                      <label key={m.key} className="block">
+                        <span className="field-label">{m.label}</span>
+                        <input className="field" type="number" inputMode="numeric" min={0} placeholder="0" value={i[m.key]} onChange={(e) => setItem(i.key, { [m.key]: e.target.value })} />
+                      </label>
+                    ))}
+                    <div className="col-span-3 flex items-baseline justify-between gap-2 px-1 py-2.5 sm:col-span-1 sm:block sm:text-right">
+                      <p className="text-muted text-[0.65rem] tracking-wider uppercase">Total cost each</p>
+                      <p className="text-bronze font-medium tabular-nums">{formatLKR(num(i.stone) + num(i.canvas) + num(i.glue))}</p>
+                    </div>
+                  </div>
+                  </div>
                 </div>
               ))}
             </div>
-            <p className="text-muted mt-2 text-xs">“Cost each” is what one piece costs you to make — the blank item, stones, glue.</p>
             <button type="button" onClick={() => setItems((list) => [...list, blankItem()])} className="text-rose-deep mt-3 inline-flex items-center gap-1.5 text-sm hover:underline">
               <Plus className="size-4" /> Add another item
             </button>
@@ -523,7 +556,12 @@ function OrderEditor({ order, products, today, onDone }: { order?: Order; produc
             <Row label="Discount" value={`− ${formatLKR(draft.discount)}`} />
             <Row label="Customer pays" value={formatLKR(t.total)} strong />
             <div className="border-line !my-3 border-t" />
-            <Row label="Materials" value={formatLKR(t.materialCost)} />
+            <Row label="Materials" value={formatLKR(t.materialCost)} strong />
+            <div className="border-line space-y-2 border-l pl-3">
+              {MATERIALS.map((m) => (
+                <Row key={m.key} label={m.label} value={formatLKR(draft.items.reduce((s, i) => s + i[m.key] * i.qty, 0))} />
+              ))}
+            </div>
             <Row label="Courier" value={formatLKR(draft.deliveryCost)} />
             <Row label="Packaging / other" value={formatLKR(draft.otherCosts)} />
             <Row label="Your costs" value={formatLKR(t.costs)} strong />

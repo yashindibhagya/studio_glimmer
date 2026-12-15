@@ -389,7 +389,9 @@ const orderSchema = z.object({
         name: z.string().trim().min(1, "Each item needs a name").max(160),
         qty: z.coerce.number().int().min(1, "Quantity must be at least 1").max(999),
         price: money,
-        cost: money,
+        stone: money,
+        canvas: money,
+        glue: money,
       }),
     )
     .min(1, "Add at least one item")
@@ -413,6 +415,12 @@ export async function saveOrder(input: OrderInput): Promise<ActionResult> {
     if (data.id && !existing) return { ok: false, error: "Order no longer exists." };
     const order: Order = {
       ...data,
+      // The material cost of one piece is always the three parts added up.
+      items: data.items.map(({ stone, canvas, glue, ...item }) => ({
+        ...item,
+        cost: stone + canvas + glue,
+        materials: { stone, canvas, glue },
+      })),
       id: existing?.id ?? randomUUID(),
       ref: data.ref || existing?.ref || `SG-${randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase()}`,
       payments: data.payments.map((p) => ({ ...p, id: p.id || randomUUID() })),
