@@ -4,20 +4,24 @@ import { requireAdmin } from "@/lib/auth";
 import { ensureSeeded, readSettings } from "@/lib/data";
 import { store, usingCloudinary } from "@/lib/store";
 import { readVisitStats, type VisitStats } from "@/lib/visits";
-import { Card, PageHeader, StatusPill } from "@/components/admin/ui";
+import { formatLKR } from "@/lib/format";
+import { monthKey, monthLabel, orderTotals, summarize, todayKey } from "@/lib/orders";
+import type { Order } from "@/lib/types";
+import { Card, EarningsTiles, PageHeader, StatusPill } from "@/components/admin/ui";
 
 export const metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
   await requireAdmin();
   await ensureSeeded();
-  const [products, requests, reviews, gallery, settings, visits] = await Promise.all([
+  const [products, requests, reviews, gallery, settings, visits, orders] = await Promise.all([
     store.list("products"),
     store.list("requests"),
     store.list("reviews"),
     store.list("gallery"),
     readSettings(),
     readVisitStats(),
+    store.list("orders"),
   ]);
 
   const newRequests = requests.filter((r) => r.status === "new");
@@ -57,6 +61,8 @@ export default async function DashboardPage() {
         <Stat href="/admin/reviews" Icon={Star} label="Reviews" value={reviews.length} />
         <Stat href="/admin/gallery" Icon={Images} label="Gallery photos" value={gallery.length} />
       </div>
+
+      <EarningsCard orders={orders} today={todayKey()} />
 
       <Visitors stats={visits} />
 
@@ -101,6 +107,97 @@ export default async function DashboardPage() {
         )}
       </Card>
     </>
+  );
+}
+
+/** "45,300" → "45k", for the small labels above the chart bars. */
+function compact(n: number) {
+  const abs = Math.abs(n);
+  if (abs >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (abs >= 1000) return `${Math.round(n / 1000)}k`;
+  return String(n);
+}
+
+function EarningsCard({ orders, today }: { orders: Order[]; today: string }) {
+  const thisMonth = monthKey(today);
+  const months = [5, 4, 3, 2, 1, 0].map((back) => {
+    const id = monthKey(today, back);
+    return { id, ...summarize(orders.filter((o) => o.date.startsWith(id))) };
+  });
+  const peak = Math.max(1, ...months.map((m) => Math.max(m.sales, m.profit)));
+  const owing = orders
+    .filter((o) => o.status !== "cancelled" && orderTotals(o).balance > 0)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  return (
+    <Card className="mt-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-bronze text-2xl">Earnings</h2>
+        <Link href="/admin/orders" className="text-rose-deep text-sm hover:underline">View orders</Link>
+      </div>
+
+      {orders.length === 0 ? (
+        <p className="text-muted mt-4 text-sm">
+          No orders recorded yet. <Link href="/admin/orders" className="text-rose-deep hover:underline">Add your first order</Link> to see your sales, profit and payments here.
+        </p>
+      ) : (
+        <>
+          <p className="eyebrow mt-5 mb-3 !text-[0.65rem]">This month · {monthLabel(thisMonth)}</p>
+          <EarningsTiles sum={months[5]} />
+          <p className="eyebrow mt-6 mb-3 !text-[0.65rem]">All time</p>
+          <EarningsTiles sum={summarize(orders)} />
+
+          <div className="mt-6 grid gap-8 lg:grid-cols-[3fr_2fr]">
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="eyebrow !text-[0.65rem]">Last 6 months</p>
+                <p className="text-muted flex items-center gap-3 text-xs">
+                  <span className="flex items-center gap-1.5"><span className="bg-rose-gold size-2.5 rounded-sm" /> Sales</span>
+                  <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-emerald-600" /> Profit</span>
+                </p>
+              </div>
+              <div className="mt-3 flex h-36 items-end gap-3" role="img" aria-label="Sales and profit per month for the last 6 months">
+                {months.map((m) => (
+                  <div key={m.id} className="flex h-full flex-1 flex-col justify-end" title={`${monthLabel(m.id)}: sales ${formatLKR(m.sales)}, profit ${formatLKR(m.profit)}, ${m.orders} orders`}>
+                    <span className="text-muted mb-1 text-center text-[0.65rem] tabular-nums">{m.sales ? compact(m.sales) : ""}</span>
+                    <div className="flex min-h-0.5 items-end justify-center gap-0.5" style={{ height: "80%" }}>
+                      <div className="bg-rose-gold min-h-0.5 w-1/2 max-w-8 rounded-t-md" style={{ height: `${(m.sales / peak) * 100}%` }} />
+                      <div className="min-h-0.5 w-1/2 max-w-8 rounded-t-md bg-emerald-600" style={{ height: `${(Math.max(0, m.profit) / peak) * 100}%` }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="text-muted mt-2 flex gap-3 text-center text-[0.65rem]">
+                {months.map((m) => <span key={m.id} className="flex-1">{monthLabel(m.id, false)}</span>)}
+              </div>
+            </div>
+
+            <div>
+              <p className="eyebrow !text-[0.65rem]">Waiting for payment</p>
+              {owing.length === 0 ? (
+                <p className="text-muted mt-3 text-sm">Every order is fully paid.</p>
+              ) : (
+                <ul className="mt-3 space-y-2">
+                  {owing.slice(0, 5).map((o) => {
+                    const t = orderTotals(o);
+                    return (
+                      <li key={o.id} className="flex items-center justify-between gap-3 text-sm">
+                        <span className="min-w-0">
+                          <span className="text-bronze block truncate">{o.customerName}</span>
+                          <span className="text-muted block text-xs">{t.paid > 0 ? `Advance ${formatLKR(t.paid)}` : "Not paid"}</span>
+                        </span>
+                        <span className="text-rose-deep shrink-0 tabular-nums">{formatLKR(t.balance)}</span>
+                      </li>
+                    );
+                  })}
+                  {owing.length > 5 && <li className="text-muted text-xs">and {owing.length - 5} more</li>}
+                </ul>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </Card>
   );
 }
 

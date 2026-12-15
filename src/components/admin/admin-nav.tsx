@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   Package,
+  ReceiptText,
   Settings,
   Star,
   Tags,
@@ -22,6 +23,7 @@ import { OnNavigate, PathnameRender } from "@/components/site/pathname";
 
 const LINKS = [
   { href: "/admin", label: "Dashboard", Icon: LayoutDashboard, exact: true },
+  { href: "/admin/orders", label: "Orders & Earnings", Icon: ReceiptText },
   { href: "/admin/products", label: "Products", Icon: Package },
   { href: "/admin/categories", label: "Categories", Icon: Tags },
   { href: "/admin/requests", label: "Custom Requests", Icon: Inbox },

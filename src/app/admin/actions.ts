@@ -12,7 +12,8 @@ import { slugify } from "@/lib/format";
 import { store, usingCloudinary } from "@/lib/store";
 import { isOwnVideoUrl, signVideoUpload } from "@/lib/store/cloudinary";
 import { MAX_VIDEOS } from "@/lib/video";
-import type { Category, CustomRequest, Faq, GalleryItem, Product, Review, SiteSettings } from "@/lib/types";
+import { ORDER_STATUSES, PAYMENT_METHODS, orderTotals } from "@/lib/orders";
+import type { Category, CustomRequest, Faq, GalleryItem, Order, Product, Review, SiteSettings } from "@/lib/types";
 
 export type ActionResult = { ok: boolean; error?: string; id?: string };
 
@@ -361,6 +362,91 @@ export async function deleteRequest(id: string): Promise<ActionResult> {
   const r = await store.get("requests", id);
   await store.remove("requests", id);
   if (r) await removeImages(r.images);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- orders
+
+const money = z.coerce.number("Enter amounts as numbers").int("Amounts must be whole rupees").min(0, "Amounts can't be negative").max(100_000_000);
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date");
+const paymentSchema = z.object({
+  id: z.string().max(40).optional(),
+  amount: money.refine((n) => n > 0, "A payment needs an amount"),
+  date: day,
+  method: z.enum(PAYMENT_METHODS),
+});
+
+const orderSchema = z.object({
+  id: z.string().optional(),
+  ref: z.string().trim().max(24).optional(),
+  customerName: z.string().trim().min(1, "Customer name is required").max(120),
+  phone: z.string().trim().max(30),
+  date: day,
+  status: z.enum(ORDER_STATUSES.map((s) => s.value)),
+  items: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1, "Each item needs a name").max(160),
+        qty: z.coerce.number().int().min(1, "Quantity must be at least 1").max(999),
+        price: money,
+        cost: money,
+      }),
+    )
+    .min(1, "Add at least one item")
+    .max(50),
+  deliveryCharge: money,
+  deliveryCost: money,
+  otherCosts: money,
+  discount: money,
+  payments: z.array(paymentSchema).max(30),
+  images: z.array(imageUrl).max(8, "Up to 8 reference photos per order").default([]),
+  notes: z.string().trim().max(2000),
+});
+export type OrderInput = z.input<typeof orderSchema>;
+export type PaymentInput = z.input<typeof paymentSchema>;
+
+export async function saveOrder(input: OrderInput): Promise<ActionResult> {
+  await requireAdmin();
+  try {
+    const data = orderSchema.parse(input);
+    const existing = data.id ? await store.get("orders", data.id) : null;
+    if (data.id && !existing) return { ok: false, error: "Order no longer exists." };
+    const order: Order = {
+      ...data,
+      id: existing?.id ?? randomUUID(),
+      ref: data.ref || existing?.ref || `SG-${randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase()}`,
+      payments: data.payments.map((p) => ({ ...p, id: p.id || randomUUID() })),
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
+    };
+    await store.put("orders", order);
+    if (existing?.images) await removeImages(existing.images.filter((u) => !order.images?.includes(u)));
+    return { ok: true, id: order.id };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Records money received for an order (an advance, or the balance). */
+export async function addOrderPayment(orderId: string, input: PaymentInput): Promise<ActionResult> {
+  await requireAdmin();
+  try {
+    const payment = paymentSchema.parse(input);
+    const order = await store.get("orders", orderId);
+    if (!order) return { ok: false, error: "Order not found" };
+    if (order.payments.length >= 30) return { ok: false, error: "This order already has 30 payments." };
+    if (payment.amount > orderTotals(order).balance) return { ok: false, error: "That is more than the balance left to pay." };
+    await store.put("orders", { ...order, payments: [...order.payments, { ...payment, id: randomUUID() }] });
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deleteOrder(id: string): Promise<ActionResult> {
+  await requireAdmin();
+  const order = await store.get("orders", id);
+  await store.remove("orders", id);
+  if (order?.images) await removeImages(order.images);
   return { ok: true };
 }
 

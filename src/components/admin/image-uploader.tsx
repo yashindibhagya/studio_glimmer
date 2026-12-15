@@ -23,6 +23,7 @@ export function ImageUploader({
   folder,
   label = "Photos",
   hint = "The first photo is the main one. JPG, PNG or HEIC from your phone is fine — we resize it automatically.",
+  mainBadge = true,
 }: {
   value: string[];
   onChange: (urls: string[]) => void;
@@ -30,6 +31,8 @@ export function ImageUploader({
   folder: string;
   label?: string;
   hint?: string;
+  /** Marks the first photo as "Main". Turn off where the order of photos doesn't matter. */
+  mainBadge?: boolean;
 }) {
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState("");
@@ -65,7 +68,7 @@ export function ImageUploader({
           <div key={url} className="group bg-blush relative aspect-square overflow-hidden rounded-2xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={url} alt="" className="size-full object-cover" />
-            {i === 0 && max > 1 && (
+            {mainBadge && i === 0 && max > 1 && (
               <span className="bg-bronze text-cream absolute top-2 left-2 rounded-full px-2 py-0.5 text-[0.6rem] tracking-wider uppercase">Main</span>
             )}
             <div className="bg-black/55 absolute inset-x-0 bottom-0 flex justify-between p-1.5 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">

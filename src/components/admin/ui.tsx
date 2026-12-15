@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { formatLKR } from "@/lib/format";
+import type { Earnings } from "@/lib/orders";
 
 export function PageHeader({
   title,
@@ -83,3 +85,25 @@ export const STATUS_OPTIONS = [
   { value: "completed", label: "Completed" },
   { value: "archived", label: "Archived" },
 ] as const;
+
+/** The four headline money figures for a set of orders. */
+export function EarningsTiles({ sum }: { sum: Earnings }) {
+  const margin = sum.sales > 0 ? Math.round((sum.profit / sum.sales) * 100) : 0;
+  const tiles = [
+    { label: "Sales", value: sum.sales, hint: `${sum.orders} order${sum.orders === 1 ? "" : "s"}` },
+    { label: "Profit", value: sum.profit, hint: `${margin}% of sales · costs ${formatLKR(sum.costs)}`, tone: sum.profit < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400" },
+    { label: "Money received", value: sum.received, hint: "Advances and full payments" },
+    { label: "Still to collect", value: sum.toCollect, hint: "Balances customers owe", tone: sum.toCollect > 0 ? "text-rose-deep" : undefined },
+  ];
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {tiles.map((t) => (
+        <div key={t.label} className="bg-blush/40 rounded-2xl p-4">
+          <p className="text-muted text-xs tracking-wider uppercase">{t.label}</p>
+          <p className={`font-display mt-1 text-2xl tabular-nums sm:text-3xl ${t.tone ?? "text-bronze"}`}>{formatLKR(t.value)}</p>
+          <p className="text-muted mt-1 text-xs">{t.hint}</p>
+        </div>
+      ))}
+    </div>
+  );
+}

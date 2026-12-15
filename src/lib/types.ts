@@ -79,6 +79,50 @@ export type CustomRequest = {
   createdAt: string;
 };
 
+export type OrderStatus = "pending" | "in_progress" | "ready" | "delivered" | "cancelled";
+
+export type OrderItem = {
+  name: string;
+  qty: number;
+  /** What the customer pays for one, in LKR. */
+  price: number;
+  /** What one costs you to make (stones, blank item…), in LKR. */
+  cost: number;
+};
+
+export type OrderPayment = {
+  id: string;
+  amount: number; // LKR
+  /** YYYY-MM-DD */
+  date: string;
+  method: string; // e.g. "Bank transfer"
+};
+
+/** An order the shop received, entered by the admin. Never shown on the public site. */
+export type Order = {
+  id: string;
+  ref: string; // e.g. SG-4F2K1A
+  customerName: string;
+  phone: string;
+  /** Day the order was placed, YYYY-MM-DD. */
+  date: string;
+  status: OrderStatus;
+  items: OrderItem[];
+  /** Delivery fee the customer pays. */
+  deliveryCharge: number;
+  /** What the courier costs you. */
+  deliveryCost: number;
+  /** Packaging and anything else you spend on this order. */
+  otherCosts: number;
+  discount: number;
+  /** Money received so far: an advance, the balance, or one full payment. */
+  payments: OrderPayment[];
+  /** Reference photos the customer sent showing what they want made. */
+  images?: string[];
+  notes: string;
+  createdAt: string;
+};
+
 export type PolicyKey = "shipping" | "returns" | "privacy" | "terms";
 
 export type SiteSettings = {
@@ -123,6 +167,7 @@ export type Collections = {
   requests: CustomRequest;
   settings: SiteSettings;
   visits: DayVisits;
+  orders: Order;
 };
 
 export type CollectionName = keyof Collections;
