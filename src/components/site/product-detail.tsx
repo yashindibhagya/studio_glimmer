@@ -124,9 +124,8 @@ export function ProductDetail({
           <p className="bg-blush text-bronze mt-3 inline-block rounded-full px-3 py-1 text-xs">Made to order — allow extra time</p>
         )}
         <SparkleRule className="mt-6 !justify-start" />
-        <p className="text-muted mt-6 leading-relaxed whitespace-pre-line">{product.description}</p>
 
-        <div className="mt-8 space-y-6">
+        <div className="mt-6 space-y-6">
           {product.options.filter((o) => o.values.length).map((o) => (
             <fieldset key={o.name}>
               <legend className="field-label">
@@ -205,6 +204,13 @@ export function ProductDetail({
             </li>
           ))}
         </ul>
+
+        {product.description && (
+          <section className="border-line mt-10 border-t pt-8">
+            <h2 className="eyebrow">Description</h2>
+            <p className="text-muted mt-4 leading-relaxed whitespace-pre-line">{product.description}</p>
+          </section>
+        )}
       </div>
     </div>
   );
