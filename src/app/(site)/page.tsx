@@ -252,6 +252,9 @@ export default async function HomePage() {
         <section className="mx-auto max-w-7xl px-4 py-20 sm:px-8 lg:py-28">
           <SectionTitle eyebrow="Kind words" script="Happy" title="Customers" />
           <ReviewCards reviews={reviews.slice(0, 3)} />
+          <div className="mt-10 text-center">
+            <Link href="/reviews" className="btn-outline">Read all reviews or leave one</Link>
+          </div>
         </section>
       )}
 

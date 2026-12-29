@@ -1,5 +1,6 @@
 import { Star } from "lucide-react";
 import type { Review } from "@/lib/types";
+import { ReviewPhotos } from "./review-photos";
 
 export function ReviewCards({ reviews }: { reviews: Review[] }) {
   return (
@@ -13,6 +14,7 @@ export function ReviewCards({ reviews }: { reviews: Review[] }) {
             ))}
           </div>
           <blockquote className="font-display text-bronze mt-5 flex-1 text-xl leading-snug italic">{r.text}</blockquote>
+          <ReviewPhotos images={r.images ?? []} name={r.name} />
           <figcaption className="mt-6">
             {r.name && <p className="eyebrow text-bronze">{r.name}</p>}
             {r.product && <p className={`text-muted text-xs ${r.name ? "mt-1" : ""}`}>on {r.product}</p>}

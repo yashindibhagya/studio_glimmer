@@ -9,11 +9,14 @@ export const metadata = { title: "Reviews" };
 export default async function ReviewsAdminPage() {
   await requireAdmin();
   await ensureSeeded();
-  const reviews = (await store.list("reviews")).sort((a, b) => a.sortOrder - b.sortOrder);
+  const all = (await store.list("reviews")).sort((a, b) => a.sortOrder - b.sortOrder);
+  // Customer reviews waiting for approval go on top, newest first.
+  const pending = all.filter((r) => r.fromCustomer && !r.visible).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const reviews = all.filter((r) => !pending.includes(r));
   return (
     <>
-      <PageHeader title="Reviews" description="Customer testimonials shown on the homepage (first 3) and the Gallery page." />
-      <ReviewManager reviews={reviews} />
+      <PageHeader title="Reviews" description="Customer testimonials shown on the Reviews page, and the first 3 on the homepage and Gallery page. Reviews customers leave on the website wait here until you approve them." />
+      <ReviewManager reviews={reviews} pending={pending} />
     </>
   );
 }

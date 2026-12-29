@@ -51,6 +51,12 @@ export type Review = {
   text: string;
   rating: number;
   product?: string;
+  /** Set when the review was left on a product's page; ties the review to that product. */
+  productId?: string;
+  /** Photos of the finished piece, sent by the customer or added by the admin. */
+  images?: string[];
+  /** Left by a customer on the Reviews page (rather than typed in by the admin). Hidden until approved. */
+  fromCustomer?: boolean;
   visible: boolean;
   sortOrder: number;
   createdAt: string;

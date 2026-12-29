@@ -289,6 +289,7 @@ const reviewSchema = z.object({
   text: z.string().trim().min(3, "Review text is required").max(600),
   rating: z.coerce.number().int().min(1).max(5),
   product: z.string().trim().max(120).optional(),
+  images: z.array(imageUrl).max(3, "Up to 3 photos per review").default([]),
   visible: z.boolean(),
 });
 
@@ -303,9 +304,13 @@ export async function saveReview(input: z.input<typeof reviewSchema>): Promise<A
       id: existing?.id ?? randomUUID(),
       sortOrder: existing?.sortOrder ?? Math.max(0, ...all.map((r) => r.sortOrder)) + 1,
       createdAt: existing?.createdAt ?? new Date().toISOString(),
+      fromCustomer: existing?.fromCustomer,
+      productId: existing?.productId,
       sample: false,
     };
     await store.put("reviews", review);
+    const dropped = (existing?.images ?? []).filter((u) => !review.images?.includes(u));
+    if (dropped.length) await removeImages(dropped);
     refreshSite();
     return { ok: true, id: review.id };
   } catch (e) {
@@ -315,7 +320,9 @@ export async function saveReview(input: z.input<typeof reviewSchema>): Promise<A
 
 export async function deleteReview(id: string): Promise<ActionResult> {
   await requireAdmin();
+  const r = await store.get("reviews", id);
   await store.remove("reviews", id);
+  if (r?.images?.length) await removeImages(r.images);
   refreshSite();
   return { ok: true };
 }

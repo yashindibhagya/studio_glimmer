@@ -51,7 +51,8 @@ export function Footer({ settings, categories }: { settings: SiteSettings; categ
 
         <FooterCol title="Studio">
           <FooterLink href="/custom-order">Custom orders</FooterLink>
-          <FooterLink href="/gallery">Gallery & reviews</FooterLink>
+          <FooterLink href="/gallery">Gallery</FooterLink>
+          <FooterLink href="/reviews">Reviews</FooterLink>
           <FooterLink href="/about">About us</FooterLink>
           <FooterLink href="/faq">FAQ</FooterLink>
           <FooterLink href="/wishlist">Wishlist</FooterLink>

@@ -28,6 +28,7 @@ export default async function DashboardPage() {
   const recent = [...requests].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
   const sampleProducts = products.filter((p) => p.sample).length;
   const sampleReviews = reviews.filter((r) => r.sample).length;
+  const pendingReviews = reviews.filter((r) => r.fromCustomer && !r.visible).length;
   const noPhotos = products.filter((p) => p.images.length === 0).length;
 
   const todos = [
@@ -58,7 +59,7 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat href="/admin/requests" Icon={Inbox} label="New requests" value={newRequests.length} highlight={newRequests.length > 0} />
         <Stat href="/admin/products" Icon={Package} label="Products live" value={products.filter((p) => p.visible).length} />
-        <Stat href="/admin/reviews" Icon={Star} label="Reviews" value={reviews.length} />
+        <Stat href="/admin/reviews" Icon={Star} label={pendingReviews ? "Reviews to approve" : "Reviews"} value={pendingReviews || reviews.length} highlight={pendingReviews > 0} />
         <Stat href="/admin/gallery" Icon={Images} label="Gallery photos" value={gallery.length} />
       </div>
 

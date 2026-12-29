@@ -82,6 +82,17 @@ export async function getReviews(): Promise<Review[]> {
   return (await store.list("reviews")).filter((r) => r.visible).sort(bySort);
 }
 
+/** Reviews of one product: left on its page, or naming it in the "product" field. */
+export async function getProductReviews(product: { id: string; name: string }): Promise<Review[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(SITE_TAG);
+  const name = product.name.trim().toLowerCase();
+  return (await getReviews()).filter(
+    (r) => r.productId === product.id || (!r.productId && r.product?.trim().toLowerCase() === name),
+  );
+}
+
 export async function getFaqs(): Promise<Faq[]> {
   "use cache";
   cacheLife("hours");

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Heart, Minus, Play, Plus, ShoppingBag, Sparkles, Truck, Hand } from "lucide-react";
+import { Check, Heart, Minus, Play, Plus, ShoppingBag, Sparkles, Star, Truck, Hand } from "lucide-react";
 import { videoPoster } from "@/lib/video";
 import type { Product } from "@/lib/types";
 import { formatLKR } from "@/lib/format";
@@ -15,10 +15,13 @@ export function ProductDetail({
   product,
   categoryName,
   whatsappNumber,
+  rating,
 }: {
   product: Product;
   categoryName?: string;
   whatsappNumber: string;
+  /** Average stars and number of approved reviews of this product. */
+  rating?: { average: number; count: number };
 }) {
   const { add, wishlist, toggleWish, ready } = useBag();
   const [active, setActive] = useState(0);
@@ -116,6 +119,22 @@ export function ProductDetail({
       <div className="lg:pt-6">
         {categoryName && <p className="eyebrow">{categoryName}</p>}
         <h1 className="font-display text-bronze mt-3 text-4xl leading-tight sm:text-5xl">{product.name}</h1>
+        <a href="#reviews" className="text-muted hover:text-rose mt-3 inline-flex items-center gap-2 text-sm">
+          {rating ? (
+            <>
+              <span className="flex gap-0.5" aria-label={`${rating.average.toFixed(1)} out of 5 stars`}>
+                {Array.from({ length: 5 }, (_, i) => (
+                  <Star key={i} className={`size-4 ${i < Math.round(rating.average) ? "fill-rose text-rose" : "text-line"}`} strokeWidth={1.2} />
+                ))}
+              </span>
+              {rating.count} review{rating.count === 1 ? "" : "s"}
+            </>
+          ) : (
+            <>
+              <Star className="text-rose size-4" strokeWidth={1.2} /> Be the first to review
+            </>
+          )}
+        </a>
         <p className="mt-4 text-xl">
           <span className="text-rose-deep" aria-live="polite">{formatLKR(price)}</span>
           {onSale && <span className="text-muted ml-3 text-base line-through">{formatLKR(product.compareAtPrice!)}</span>}

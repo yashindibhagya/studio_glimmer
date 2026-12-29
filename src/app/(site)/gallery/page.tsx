@@ -7,7 +7,7 @@ import { SectionTitle, Sparkle, SparkleRule } from "@/components/site/ornaments"
 import { InstagramIcon } from "@/components/site/whatsapp-icon";
 
 export const metadata: Metadata = {
-  title: "Gallery & Reviews",
+  title: "Gallery",
   description: "Finished custom pieces and kind words from Studio Glimmer customers.",
 };
 
@@ -49,7 +49,10 @@ export default async function GalleryPage() {
       {reviews.length > 0 && (
         <section className="mt-24">
           <SectionTitle eyebrow="Kind words" script="Happy" title="Customers" />
-          <ReviewCards reviews={reviews} />
+          <ReviewCards reviews={reviews.slice(0, 3)} />
+          <div className="mt-10 text-center">
+            <Link href="/reviews" className="btn-outline">Read all reviews or leave one</Link>
+          </div>
         </section>
       )}
 
