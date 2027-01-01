@@ -6,7 +6,8 @@ import { store, usingCloudinary } from "@/lib/store";
 import { readVisitStats, type VisitStats } from "@/lib/visits";
 import { formatLKR } from "@/lib/format";
 import { monthKey, monthLabel, orderTotals, summarize, todayKey } from "@/lib/orders";
-import type { Order } from "@/lib/types";
+import { promoTotal } from "@/lib/promotions";
+import type { Order, Promotion } from "@/lib/types";
 import { Card, EarningsTiles, PageHeader, StatusPill } from "@/components/admin/ui";
 
 export const metadata = { title: "Dashboard" };
@@ -14,7 +15,7 @@ export const metadata = { title: "Dashboard" };
 export default async function DashboardPage() {
   await requireAdmin();
   await ensureSeeded();
-  const [products, requests, reviews, gallery, settings, visits, orders] = await Promise.all([
+  const [products, requests, reviews, gallery, settings, visits, orders, promotions] = await Promise.all([
     store.list("products"),
     store.list("requests"),
     store.list("reviews"),
@@ -22,6 +23,7 @@ export default async function DashboardPage() {
     readSettings(),
     readVisitStats(),
     store.list("orders"),
+    store.list("promotions"),
   ]);
 
   const newRequests = requests.filter((r) => r.status === "new");
@@ -63,7 +65,7 @@ export default async function DashboardPage() {
         <Stat href="/admin/gallery" Icon={Images} label="Gallery photos" value={gallery.length} />
       </div>
 
-      <EarningsCard orders={orders} today={todayKey()} />
+      <EarningsCard orders={orders} promotions={promotions} today={todayKey()} />
 
       <Visitors stats={visits} />
 
@@ -119,8 +121,10 @@ function compact(n: number) {
   return String(n);
 }
 
-function EarningsCard({ orders, today }: { orders: Order[]; today: string }) {
+function EarningsCard({ orders, promotions, today }: { orders: Order[]; promotions: Promotion[]; today: string }) {
   const thisMonth = monthKey(today);
+  const promoMonth = promoTotal(promotions.filter((p) => p.date.startsWith(thisMonth)));
+  const promoAll = promoTotal(promotions);
   const months = [5, 4, 3, 2, 1, 0].map((back) => {
     const id = monthKey(today, back);
     return { id, ...summarize(orders.filter((o) => o.date.startsWith(id))) };
@@ -145,8 +149,10 @@ function EarningsCard({ orders, today }: { orders: Order[]; today: string }) {
         <>
           <p className="eyebrow mt-5 mb-3 !text-[0.65rem]">This month · {monthLabel(thisMonth)}</p>
           <EarningsTiles sum={months[5]} />
+          <AfterPromotions spent={promoMonth} profit={months[5].profit} />
           <p className="eyebrow mt-6 mb-3 !text-[0.65rem]">All time</p>
           <EarningsTiles sum={summarize(orders)} />
+          <AfterPromotions spent={promoAll} profit={summarize(orders).profit} />
 
           <div className="mt-6 grid gap-8 lg:grid-cols-[3fr_2fr]">
             <div>
@@ -199,6 +205,18 @@ function EarningsCard({ orders, today }: { orders: Order[]; today: string }) {
         </>
       )}
     </Card>
+  );
+}
+
+/** One line under the earnings tiles: what went on promotions, and the profit left after it. */
+function AfterPromotions({ spent, profit }: { spent: number; profit: number }) {
+  if (spent <= 0) return null;
+  const left = profit - spent;
+  return (
+    <p className="text-muted mt-3 text-sm">
+      <Link href="/admin/promotions" className="text-rose-deep hover:underline">Promotions</Link> cost {formatLKR(spent)} · profit after promotions{" "}
+      <span className={`font-medium tabular-nums ${left < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}`}>{formatLKR(left)}</span>
+    </p>
   );
 }
 

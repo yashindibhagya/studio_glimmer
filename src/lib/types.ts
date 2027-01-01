@@ -135,6 +135,20 @@ export type Order = {
   createdAt: string;
 };
 
+export type PromoPlatform = "facebook" | "instagram" | "whatsapp" | "tiktok" | "other";
+
+/** Money spent on promoting the shop (a boosted post, an ad…), entered by the admin. Never shown on the public site. */
+export type Promotion = {
+  id: string;
+  platform: PromoPlatform;
+  amount: number; // LKR
+  /** Day the money was spent, YYYY-MM-DD. */
+  date: string;
+  /** What it was for, e.g. "Boosted the Valentine's reel". */
+  note: string;
+  createdAt: string;
+};
+
 export type PolicyKey = "shipping" | "returns" | "privacy" | "terms";
 
 export type SiteSettings = {
@@ -180,6 +194,7 @@ export type Collections = {
   settings: SiteSettings;
   visits: DayVisits;
   orders: Order;
+  promotions: Promotion;
 };
 
 export type CollectionName = keyof Collections;

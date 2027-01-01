@@ -9,6 +9,7 @@ import {
   Inbox,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   Package,
   ReceiptText,
@@ -24,6 +25,7 @@ import { OnNavigate, PathnameRender } from "@/components/site/pathname";
 const LINKS = [
   { href: "/admin", label: "Dashboard", Icon: LayoutDashboard, exact: true },
   { href: "/admin/orders", label: "Orders & Earnings", Icon: ReceiptText },
+  { href: "/admin/promotions", label: "Promotions", Icon: Megaphone },
   { href: "/admin/products", label: "Products", Icon: Package },
   { href: "/admin/categories", label: "Categories", Icon: Tags },
   { href: "/admin/requests", label: "Custom Requests", Icon: Inbox },

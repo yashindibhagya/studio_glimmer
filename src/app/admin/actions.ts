@@ -13,7 +13,8 @@ import { store, usingCloudinary } from "@/lib/store";
 import { isOwnVideoUrl, signVideoUpload } from "@/lib/store/cloudinary";
 import { MAX_VIDEOS } from "@/lib/video";
 import { ORDER_STATUSES, PAYMENT_METHODS, orderTotals } from "@/lib/orders";
-import type { Category, CustomRequest, Faq, GalleryItem, Order, Product, ProductOption, Review, SiteSettings } from "@/lib/types";
+import { PROMO_PLATFORMS } from "@/lib/promotions";
+import type { Category, CustomRequest, Faq, GalleryItem, Order, Product, ProductOption, Promotion, Review, SiteSettings } from "@/lib/types";
 
 export type ActionResult = { ok: boolean; error?: string; id?: string };
 
@@ -483,6 +484,41 @@ export async function deleteOrder(id: string): Promise<ActionResult> {
   const order = await store.get("orders", id);
   await store.remove("orders", id);
   if (order?.images) await removeImages(order.images);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- promotions
+
+const promotionSchema = z.object({
+  id: z.string().optional(),
+  platform: z.enum(PROMO_PLATFORMS.map((p) => p.value)),
+  amount: money.refine((n) => n > 0, "Enter the amount you spent"),
+  date: day,
+  note: z.string().trim().max(200),
+});
+export type PromotionInput = z.input<typeof promotionSchema>;
+
+export async function savePromotion(input: PromotionInput): Promise<ActionResult> {
+  await requireAdmin();
+  try {
+    const data = promotionSchema.parse(input);
+    const existing = data.id ? await store.get("promotions", data.id) : null;
+    if (data.id && !existing) return { ok: false, error: "That entry no longer exists." };
+    const promotion: Promotion = {
+      ...data,
+      id: existing?.id ?? randomUUID(),
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
+    };
+    await store.put("promotions", promotion);
+    return { ok: true, id: promotion.id };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deletePromotion(id: string): Promise<ActionResult> {
+  await requireAdmin();
+  await store.remove("promotions", id);
   return { ok: true };
 }
 
